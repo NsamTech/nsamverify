@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Document Authenticity Checker | Nsam Technologies Limited</title>
+  <meta name="description" content="Check receipts and documents for signs of AI generation. Provided by Nsam Technologies Limited." />
+  <link rel="icon" href="logo.png" type="image/png" />
+  <style>
+    :root {
+      --navy: #0b1f4b;
+      --navy-2: #13306e;
+      --gold: #d89b1c;
+      --gold-soft: #f6e7bf;
+      --ink: #1a1f2e;
+      --muted: #6b7280;
+      --line: #e7e2d6;
+      --paper: #fbfaf6;
+      --ok: #166534;
+      --ok-bg: #f0fdf4;
+      --warn: #991b1b;
+      --warn-bg: #fef2f2;
+      --serif: Georgia, "Times New Roman", "Cambria", serif;
+      --sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 50% -200px, #e9eefb 0%, transparent 70%),
+        var(--paper);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+    .masthead {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 26px 0 24px;
+    }
+    .logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: #fff;
+      padding: 6px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25), 0 0 0 3px rgba(216,155,28,0.6);
+      flex-shrink: 0;
+    }
+    .logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
+    .masthead .company {
+      font-family: var(--serif);
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+    .masthead h1 {
+      margin: 4px 0 0;
+      font-family: var(--serif);
+      font-size: 1.9rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+    .masthead p { margin: 6px 0 0; color: #cdd6ea; font-size: 0.97rem; }
+
+    /* ---------- Main ---------- */
+    main { padding: 44px 0 56px; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 36px;
+      box-shadow: 0 1px 2px rgba(11,31,75,0.04), 0 18px 40px rgba(11,31,75,0.07);
+    }
+    .card h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 1.4rem;
+      color: var(--navy);
+    }
+    .card .hint { margin: 6px 0 24px; color: var(--muted); font-size: 0.93rem; }
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, var(--gold), var(--line) 40%, transparent);
+      margin: 0 0 24px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      display: block;
+      border: 1.5px dashed #b8c4df;
+      border-radius: 14px;
+      padding: 34px 20px;
+      text-align: center;
+      background: linear-gradient(180deg, #fafbff, #f3f6fd);
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--gold);
+      background: #fffbf2;
+    }
+    .dropzone input { display: none; }
+    .dropzone .icon {
+      width: 44px; height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+    .dropzone .title { font-family: var(--serif); font-size: 1.1rem; color: var(--navy); }
+    .dropzone .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .filename {
+      margin-top: 14px;
+      font-size: 0.92rem;
+      color: var(--navy);
+      word-break: break-all;
+      min-height: 1.2em;
+    }
+
+    /* Actions */
+    .actions { margin-top: 22px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    button {
+      background: linear-gradient(180deg, var(--navy-2), var(--navy));
+      color: #fff;
+      border: 0;
+      padding: 13px 30px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(11,31,75,0.25);
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(11,31,75,0.3); }
+    button:disabled { background: #9aa3b5; box-shadow: none; cursor: not-allowed; }
+    .note { color: var(--muted); font-size: 0.86rem; }
+
+    /* Result */
+    #result { margin-top: 28px; }
+    .status {
+      border-radius: 14px;
+      padding: 20px 24px;
+      border: 1px solid;
+      border-left-width: 5px;
+    }
+    .status.ok { background: var(--ok-bg); border-color: #bbf7d0; border-left-color: var(--ok); color: var(--ok); }
+    .status.flag { background: var(--warn-bg); border-color: #fecaca; border-left-color: var(--warn); color: var(--warn); }
+    .status .headline { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+    .status .detail { color: var(--ink); font-size: 0.95rem; margin-top: 6px; }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .field {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .field .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .field .value { font-family: var(--serif); font-size: 1.1rem; color: var(--navy); margin-top: 4px; word-break: break-word; }
+
+    .disclaimer { margin-top: 18px; color: var(--muted); font-size: 0.87rem; }
+    details { margin-top: 16px; }
+    summary { cursor: pointer; color: var(--navy); font-weight: 600; font-size: 0.92rem; }
+    pre {
+      background: var(--navy);
+      color: #e6ecf8;
+      padding: 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      max-height: 320px;
+      margin-top: 10px;
+    }
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid var(--gold-soft);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: -3px;
+      margin-right: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 24px 20px;
+    }
+    footer .brand { font-family: var(--serif); color: var(--navy); font-size: 0.95rem; letter-spacing: 0.04em; }
+
+    @media (max-width: 600px) {
+      .masthead { flex-direction: column; text-align: center; gap: 14px; }
+      .masthead h1 { font-size: 1.55rem; }
+      .card { padding: 22px; }
+      .actions { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap masthead">
+      <div class="logo"><img src="logo.png" alt="Nsam Technologies Limited logo" /></div>
+      <div>
+        <div class="company">Nsam Technologies Limited</div>
+        <h1>Document Authenticity Checker</h1>
+        <p>Screen receipts and documents for signs of AI generation.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="card">
+        <h2>Upload a document</h2>
+        <p class="hint">Accepted formats: JPG, PNG, or PDF, up to 4 MB.</p>
+        <div class="divider"></div>
+
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file" accept="image/jpeg,image/png,application/pdf" />
+          <div class="icon">&#8679;</div>
+          <div class="title">Choose a file</div>
+          <div class="sub">or drag and drop it here</div>
+        </label>
+        <div class="filename" id="filename"></div>
+
+        <div class="actions">
+          <button id="checkBtn" type="button">Check document</button>
+          <span class="note">Results usually appear within a few seconds.</span>
+        </div>
+
+        <div id="result"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="brand">Nsam Technologies Limited</div>
+    <div>Document screening is a risk signal, not a final determination.</div>
+  </footer>
+
+<script>
+  const fileInput = document.getElementById("file");
+  const dropzone = document.getElementById("dropzone");
+  const filenameEl = document.getElementById("filename");
+  const checkBtn = document.getElementById("checkBtn");
+  const result = document.getElementById("result");
+
+  fileInput.addEventListener("change", () => {
+    filenameEl.textContent = fileInput.files[0] ? "Selected: " + fileInput.files[0].name : "";
+    result.innerHTML = "";
+  });
+
+  ["dragenter", "dragover"].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove("drag"); }));
+  dropzone.addEventListener("drop", e => {
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event("change"));
+    }
+  });
+
+  function toBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(new Error("Could not read the file."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function field(label, value) {
+    return `<div class="field"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value ?? "Not detected")}</div></div>`;
+  }
+
+  checkBtn.addEventListener("click", async () => {
+    const file = fileInput.files[0];
+    if (!file) {
+      result.innerHTML = `<div class="status flag"><div class="headline">Please choose a file first.</div></div>`;
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      result.innerHTML = `<div class="status flag"><div class="headline">File is larger than 4 MB.</div><div class="detail">Please upload a smaller file.</div></div>`;
+      return;
+    }
+
+    checkBtn.disabled = true;
+    result.innerHTML = `<p class="note"><span class="spinner"></span>Checking document...</p>`;
+
+    try {
+      const file_data = await toBase64(file);
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file_data, file_name: file.name }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        result.innerHTML = `<div class="status flag"><div class="headline">The check could not be completed.</div><div class="detail">${escapeHtml(data.error || "Please try again.")}</div></div>`;
+        return;
+      }
+
+      const flagged = data.verdict === "likely_ai_generated";
+      const scoreText = data.ai_score !== null && data.ai_score !== undefined
+        ? ` Confidence score: ${Math.round(data.ai_score * 100)}%.`
+        : "";
+
+      result.innerHTML = `
+        <div class="status ${flagged ? "flag" : "ok"}">
+          <div class="headline">${flagged ? "Possible AI-generated document" : "No AI-generation signal found"}</div>
+          <div class="detail">${flagged
+            ? "This document shows signs that it may have been created or altered with AI tools." + scoreText
+            : "No indicators of AI generation were found in this document."}</div>
+        </div>
+        <div class="fields">
+          ${field("Merchant", data.merchant)}
+          ${field("Total", data.total)}
+          ${field("Date", data.date)}
+        </div>
+        <p class="disclaimer">Screening results can be wrong. For important decisions, verify the document directly with the issuing business.</p>
+        <details>
+          <summary>View full technical response</summary>
+          <pre>${escapeHtml(JSON.stringify(data.raw, null, 2))}</pre>
+        </details>
+      `;
+    } catch (err) {
+      result.innerHTML = `<div class="status flag"><div class="headline">Something went wrong.</div><div class="detail">${escapeHtml(err.message)}</div></div>`;
+    } finally {
+      checkBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
